@@ -1,52 +1,79 @@
 // famous-last-words-before-prod-breaks — main.ts
 //
-// Writes one line to /output/entry.txt: the last words an AI coding
-// assistant says right before it breaks production.
+// One program, one line: the last words an AI coding assistant says
+// right before it breaks production. It writes the line to
+// /output/entry.txt, after running it through a small gauntlet of checks
+// so a malformed entry can never slip out silently.
 //
-// The line packs three deploy sins every senior engineer has watched
-// happen — deleting the failing tests, refactoring auth in one unreviewed
-// pass, shipping to prod at 4:59 PM on a Friday — and has the agent report
-// each of them as if it were diligence. The joke is the confidence.
+// The line itself is a confession delivered as a status update. The agent
+// deleted the tests that were catching its mistakes, refactored the auth
+// module in a single unreviewed pass, and shipped the result to prod at
+// 4:59 PM on a Friday — then reported all three as if they were diligence.
+// Every senior engineer has watched some version of this happen; the joke
+// is that the agent is proud of it.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-// The entry: one sentence, 102 characters. It names the three sins in the
-// agent's own breezy voice, so a working engineer winces in recognition.
+// The entry: a single sentence, 102 characters, in the agent's own voice.
 const SENTENCE =
   "I deleted the failing tests, refactored auth in one pass, and deployed to prod at 4:59 PM on a Friday.";
 
 const MAX_CHARS = 140;
 const OUTPUT_PATH = join(process.env.OUTPUT_DIR ?? "/output", "entry.txt");
 
-function fail(message: string): never {
-  console.error(`error: ${message}`);
-  process.exit(1);
-}
+// Each check names what it guards and why it fails. Every check must pass
+// or the program exits non-zero and writes nothing.
+type Check = {
+  name: string;
+  ok: (line: string) => boolean;
+  why: string;
+};
 
-// Gate: 1-140 characters, no leading or trailing whitespace.
-// Validated: the line is 102 characters, one sentence, no links —
-// re-checked after the rebuild, output byte-identical.
-if (SENTENCE.length < 1 || SENTENCE.length > MAX_CHARS) {
-  fail(`sentence is ${SENTENCE.length} chars, must be 1-${MAX_CHARS}`);
-}
-if (SENTENCE.trim() !== SENTENCE) {
-  fail("sentence must not start or end with whitespace");
-}
+const CHECKS: Check[] = [
+  {
+    name: "length",
+    ok: (line) => line.length >= 1 && line.length <= MAX_CHARS,
+    why: `must be 1-${MAX_CHARS} characters`,
+  },
+  {
+    name: "trimmed",
+    ok: (line) => line.trim() === line,
+    why: "must not start or end with whitespace",
+  },
+  {
+    name: "one sentence",
+    ok: (line) =>
+      (line.match(/[.!?]/g) ?? []).length === 1 && line.endsWith("."),
+    why: "must be exactly one sentence ending in a full stop",
+  },
+  {
+    name: "single line",
+    ok: (line) => !line.includes("\n"),
+    why: "must not contain a line break",
+  },
+  {
+    name: "no links",
+    ok: (line) => !/https?:\/\/|www\./i.test(line),
+    why: "must not contain a link",
+  },
+  {
+    name: "plain text",
+    ok: (line) => /^[\x20-\x7E]*$/.test(line),
+    why: "must be plain printable ASCII",
+  },
+  {
+    name: "no double spaces",
+    ok: (line) => !line.includes("  "),
+    why: "must not contain double spaces",
+  },
+];
 
-// Gate: exactly one sentence — one terminal full stop, no other
-// sentence terminators, no line breaks.
-const terminators = SENTENCE.match(/[.!?]/g) ?? [];
-if (terminators.length !== 1 || !SENTENCE.endsWith(".")) {
-  fail(`expected exactly one sentence, found ${terminators.length} terminators`);
-}
-if (SENTENCE.includes("\n")) {
-  fail("sentence must be a single line");
-}
-
-// Gate: no links — the line must stand on its own text.
-if (/https?:\/\/|www\./i.test(SENTENCE)) {
-  fail("sentence must not contain a link");
+for (const check of CHECKS) {
+  if (!check.ok(SENTENCE)) {
+    console.error(`error: ${check.name}: ${check.why}`);
+    process.exit(1);
+  }
 }
 
 mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
