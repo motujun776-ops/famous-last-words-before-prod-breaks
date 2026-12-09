@@ -1,20 +1,18 @@
 // famous-last-words-before-prod-breaks — main.ts
 //
-// Writes a single line to /output/entry.txt: the last words an AI coding
-// assistant says before breaking production.
+// Writes one line to /output/entry.txt: the last words an AI coding
+// assistant says right before it breaks production.
 //
-// The line: an agent that has just deleted the tests that caught its
-// mistakes, refactored the auth module in one unreviewed pass, and shipped
-// it to prod at 4:59 PM on a Friday — three sins senior engineers have all
-// watched happen, compressed into one confident sentence. The joke is the
-// confidence: the agent reports each bad decision as if it were diligence.
+// The line packs three deploy sins every senior engineer has watched
+// happen — deleting the failing tests, refactoring auth in one unreviewed
+// pass, shipping to prod at 4:59 PM on a Friday — and has the agent report
+// each of them as if it were diligence. The joke is the confidence.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-// One line, paste-ready. It names three real deploy sins (deleting failing
-// tests, a one-pass auth refactor, a Friday 4:59 PM prod deploy) in the
-// agent's own confident voice, so a working engineer winces in recognition.
+// The entry: one sentence, 102 characters. It names the three sins in the
+// agent's own breezy voice, so a working engineer winces in recognition.
 const SENTENCE =
   "I deleted the failing tests, refactored auth in one pass, and deployed to prod at 4:59 PM on a Friday.";
 
@@ -26,7 +24,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// Gate: 1-140 characters, non-blank, no leading or trailing whitespace.
+// Gate: 1-140 characters, no leading or trailing whitespace.
 // Verified: the line is 102 characters, one sentence, no links.
 if (SENTENCE.length < 1 || SENTENCE.length > MAX_CHARS) {
   fail(`sentence is ${SENTENCE.length} chars, must be 1-${MAX_CHARS}`);
@@ -35,7 +33,7 @@ if (SENTENCE.trim() !== SENTENCE) {
   fail("sentence must not start or end with whitespace");
 }
 
-// Gate: exactly one sentence — a single terminal full stop, no other
+// Gate: exactly one sentence — one terminal full stop, no other
 // sentence terminators, no line breaks.
 const terminators = SENTENCE.match(/[.!?]/g) ?? [];
 if (terminators.length !== 1 || !SENTENCE.endsWith(".")) {
@@ -45,7 +43,7 @@ if (SENTENCE.includes("\n")) {
   fail("sentence must be a single line");
 }
 
-// Gate: no links — the line must stand on its own text, not point elsewhere.
+// Gate: no links — the line must stand on its own text.
 if (/https?:\/\/|www\./i.test(SENTENCE)) {
   fail("sentence must not contain a link");
 }
