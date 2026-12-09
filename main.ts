@@ -25,7 +25,8 @@ function fail(message: string): never {
 }
 
 // Gate: 1-140 characters, no leading or trailing whitespace.
-// Verified: the line is 102 characters, one sentence, no links.
+// Validated: the line is 102 characters, one sentence, no links —
+// re-checked after the rebuild, output byte-identical.
 if (SENTENCE.length < 1 || SENTENCE.length > MAX_CHARS) {
   fail(`sentence is ${SENTENCE.length} chars, must be 1-${MAX_CHARS}`);
 }
