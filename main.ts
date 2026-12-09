@@ -24,6 +24,8 @@ const OUTPUT_PATH = join(process.env.OUTPUT_DIR ?? "/output", "entry.txt");
 
 // Each check names what it guards and why it fails. Every check must pass
 // or the program exits non-zero and writes nothing.
+// Validated after the rewrite: the line is still 102 chars, one sentence,
+// no links — output byte-identical to before.
 type Check = {
   name: string;
   ok: (line: string) => boolean;
